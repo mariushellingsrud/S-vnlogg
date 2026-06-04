@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>Søvnlogg</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0f;
+    --bg2:#12121a;
+    --card:rgba(255,255,255,0.04);
+    --card-border:rgba(255,255,255,0.08);
+    --text:#f2f2f5;
+    --muted:#8a8a99;
+    --faint:#55555f;
+    --accent:#6d8cff;
+    --accent2:#a78bfa;
+    --good:#5fd6a0;
+    --warn:#ffb454;
+    --bad:#ff6b6b;
+    --radius:20px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,sans-serif;}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(109,140,255,0.12), transparent 60%),
+      radial-gradient(700px 500px at 0% 110%, rgba(167,139,250,0.10), transparent 55%),
+      var(--bg);
+    padding:max(20px,env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:520px;margin:0 auto;}
+  header{padding:14px 4px 24px;}
+  .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);font-weight:600;}
+  h1{font-family:'Fraunces',serif;font-weight:500;font-size:34px;letter-spacing:-0.5px;margin-top:6px;line-height:1.05;}
+  h1 em{font-style:italic;color:var(--accent2);}
+  .sub{color:var(--muted);font-size:14px;margin-top:8px;}
+
+  .tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--card-border);padding:5px;border-radius:16px;margin-bottom:22px;}
+  .tab{flex:1;text-align:center;padding:11px 8px;border-radius:11px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;transition:.2s;border:none;background:transparent;font-family:inherit;}
+  .tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 20px -8px var(--accent);}
+
+  .card{background:var(--card);border:1px solid var(--card-border);border-radius:var(--radius);padding:20px;margin-bottom:16px;backdrop-filter:blur(20px);}
+  .field{margin-bottom:18px;}
+  .field:last-child{margin-bottom:0;}
+  label{display:block;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:9px;}
+  .row{display:flex;gap:12px;}
+  .row .field{flex:1;}
+  input[type=time],input[type=number],textarea{
+    width:100%;background:rgba(0,0,0,0.25);border:1px solid var(--card-border);
+    border-radius:13px;padding:13px 14px;color:var(--text);font-size:16px;font-family:inherit;transition:.2s;
+  }
+  input:focus,textarea:focus{outline:none;border-color:var(--accent);background:rgba(0,0,0,0.4);}
+  textarea{resize:none;min-height:64px;}
+
+  .scale{display:flex;gap:6px;}
+  .scale button{flex:1;aspect-ratio:1;border:1px solid var(--card-border);background:rgba(0,0,0,0.2);
+    border-radius:11px;color:var(--muted);font-size:15px;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit;}
+  .scale button.sel{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent;transform:scale(1.04);}
+
+  .calc{text-align:center;padding:18px;background:linear-gradient(135deg,rgba(109,140,255,0.12),rgba(167,139,250,0.10));border-radius:16px;margin-bottom:18px;border:1px solid var(--card-border);}
+  .calc .big{font-family:'Fraunces',serif;font-size:40px;font-weight:500;letter-spacing:-1px;}
+  .calc .lbl{font-size:12px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin-top:2px;}
+
+  .btn{width:100%;padding:16px;border:none;border-radius:15px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;transition:.2s;}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 10px 30px -10px var(--accent);}
+  .btn-primary:active{transform:scale(.985);}
+  .btn-ghost{background:var(--card);border:1px solid var(--card-border);color:var(--text);}
+  .btn-ghost:active{background:rgba(255,255,255,0.08);}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+  .stat{background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:16px;}
+  .stat .v{font-family:'Fraunces',serif;font-size:28px;font-weight:500;letter-spacing:-0.5px;}
+  .stat .k{font-size:12px;color:var(--muted);margin-top:3px;font-weight:500;}
+
+  .entry{background:var(--card);border:1px solid var(--card-border);border-radius:15px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px;}
+  .entry .date{font-size:12px;color:var(--muted);font-weight:600;width:54px;flex-shrink:0;}
+  .entry .hrs{font-family:'Fraunces',serif;font-size:22px;font-weight:500;width:62px;}
+  .entry .meta{flex:1;font-size:12px;color:var(--muted);}
+  .entry .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;}
+  .entry .del{background:none;border:none;color:var(--faint);font-size:20px;cursor:pointer;padding:4px 8px;}
+
+  .empty{text-align:center;color:var(--faint);padding:50px 20px;font-size:14px;}
+  .chart-wrap{padding:8px 4px 0;}
+  canvas{width:100%;display:block;}
+  .chart-cap{font-size:12px;color:var(--muted);text-align:center;margin-top:10px;}
+  .hidden{display:none;}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:13px 22px;border-radius:30px;font-weight:600;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:99;box-shadow:0 10px 40px rgba(0,0,0,.4);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .insight{font-size:13.5px;line-height:1.6;color:var(--muted);}
+  .insight b{color:var(--text);font-weight:600;}
+
+  /* regularity ring hero */
+  .ring-card{display:flex;align-items:center;gap:20px;padding:22px;}
+  .ring{position:relative;width:118px;height:118px;flex-shrink:0;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring .rval{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ring .rnum{font-family:'Fraunces',serif;font-size:34px;font-weight:500;line-height:1;letter-spacing:-1px;}
+  .ring .rmax{font-size:11px;color:var(--faint);margin-top:2px;letter-spacing:.08em;}
+  .ring-info .rlabel{font-family:'Fraunces',serif;font-size:21px;font-weight:500;letter-spacing:-0.3px;margin-bottom:4px;}
+  .ring-info .rtext{font-size:13px;color:var(--muted);line-height:1.5;}
+  .ring-info .rsub{font-size:12px;color:var(--faint);margin-top:8px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Søvnlogg</div>
+    <h1>Hvor mye søvn<br>trenger <em>du</em>?</h1>
+    <p class="sub">Logg hver morgen. La kurven finne ditt tall.</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="log">Logg</button>
+    <button class="tab" data-tab="stats">Mønster</button>
+    <button class="tab" data-tab="history">Historikk</button>
+  </div>
+
+  <!-- LOGG -->
+  <section id="tab-log">
+    <div class="card">
+      <div class="row">
+        <div class="field">
+          <label>La meg sove (leggetid)</label>
+          <input type="time" id="bedtime" value="23:00">
+        </div>
+        <div class="field">
+          <label>Sovnet etter (min)</label>
+          <input type="number" id="fallasleep" value="15" min="0" max="180" inputmode="numeric">
+        </div>
+      </div>
+      <div class="field">
+        <label>Våknet (vekketid)</label>
+        <input type="time" id="waketime" value="07:00">
+      </div>
+      <div class="calc">
+        <div class="big" id="calcHrs">8t 00m</div>
+        <div class="lbl">Faktisk sovet</div>
+      </div>
+
+      <div class="field">
+        <label>Hvor uthvilt? <span style="color:var(--faint)">(1–10)</span></label>
+        <div class="scale" id="rested"></div>
+      </div>
+      <div class="field">
+        <label>Energi ca. kl. 10 <span style="color:var(--faint)">(1–10)</span></label>
+        <div class="scale" id="energy10"></div>
+      </div>
+      <div class="field">
+        <label>Energi ca. kl. 15 <span style="color:var(--faint)">(1–10)</span></label>
+        <div class="scale" id="energy15"></div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>Kopper kaffe</label>
+          <input type="number" id="coffee" value="1" min="0" max="15" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Trente i går?</label>
+          <input type="time" id="dummy" class="hidden">
+          <select id="trained" style="width:100%;background:rgba(0,0,0,0.25);border:1px solid var(--card-border);border-radius:13px;padding:13px 14px;color:var(--text);font-size:16px;font-family:inherit;">
+            <option value="nei">Nei</option>
+            <option value="lett">Lett</option>
+            <option value="hardt">Hardt</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Notat (valgfritt)</label>
+        <textarea id="note" placeholder="Våknet av lyd? Drakk sent? Stress?"></textarea>
+      </div>
+      <button class="btn btn-primary" id="saveBtn">Lagre natta</button>
+    </div>
+  </section>
+
+  <!-- MØNSTER -->
+  <section id="tab-stats" class="hidden">
+    <div class="card ring-card" id="ringCard">
+      <div class="ring">
+        <svg width="118" height="118" viewBox="0 0 118 118">
+          <circle cx="59" cy="59" r="50" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="10"/>
+          <circle id="ringFill" cx="59" cy="59" r="50" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/>
+          <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6d8cff"/><stop offset="1" stop-color="#a78bfa"/>
+          </linearGradient></defs>
+        </svg>
+        <div class="rval"><div class="rnum" id="ringNum">–</div><div class="rmax">/ 100</div></div>
+      </div>
+      <div class="ring-info">
+        <div class="rlabel" id="ringLabel">Regelmessighet</div>
+        <div class="rtext" id="ringText">Hvor jevn legge- og vekketiden din er. Forskning viser dette betyr mer enn timer.</div>
+        <div class="rsub" id="ringSub"></div>
+      </div>
+    </div>
+    <div class="stats" id="statGrid"></div>
+    <div class="card">
+      <div class="chart-wrap">
+        <canvas id="chart" height="220"></canvas>
+        <div class="chart-cap">Uthvilt-score (y) mot timer sovet (x). Toppen = ditt behov.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="insight" id="insight">Logg noen netter, så dukker mønsteret opp her.</div>
+    </div>
+    <button class="btn btn-primary" id="copyBtn" style="margin-bottom:10px;">📋 Kopier til Claude</button>
+    <p class="chart-cap">Lim inn i chatten når du vil ha analyse.</p>
+  </section>
+
+  <!-- HISTORIKK -->
+  <section id="tab-history" class="hidden">
+    <div id="entryList"></div>
+    <button class="btn btn-ghost" id="exportBtn" style="margin-top:6px;">Eksportér rådata (JSON)</button>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = 'sovnlogg_v1';
+let data = JSON.parse(localStorage.getItem(KEY) || '[]');
+let sel = {rested:null, energy10:null, energy15:null};
+
+// build 1-10 scales
+['rested','energy10','energy15'].forEach(id=>{
+  const c = $('#'+id);
+  for(let i=1;i<=10;i++){
+    const b=document.createElement('button');
+    b.textContent=i;
+    b.onclick=()=>{ sel[id]=i; [...c.children].forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); };
+    c.appendChild(b);
+  }
+});
+
+// live hours calc
+function calcHours(){
+  const bt=$('#bedtime').value, wt=$('#waketime').value, fa=parseInt($('#fallasleep').value)||0;
+  if(!bt||!wt) return 0;
+  let [bh,bm]=bt.split(':').map(Number), [wh,wm]=wt.split(':').map(Number);
+  let bed=bh*60+bm+fa, wake=wh*60+wm;
+  if(wake<=bed) wake+=1440;
+  return (wake-bed)/60;
+}
+function fmtH(h){ const H=Math.floor(h), M=Math.round((h-H)*60); return `${H}t ${String(M).padStart(2,'0')}m`; }
+function updateCalc(){ $('#calcHrs').textContent=fmtH(calcHours()); }
+['bedtime','waketime','fallasleep'].forEach(id=>$('#'+id).addEventListener('input',updateCalc));
+updateCalc();
+
+// tabs
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  ['log','stats','history'].forEach(s=>$('#tab-'+s).classList.add('hidden'));
+  $('#tab-'+t.dataset.tab).classList.remove('hidden');
+  if(t.dataset.tab==='stats'){renderStats();}
+  if(t.dataset.tab==='history'){renderHistory();}
+});
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1900); }
+
+// save
+$('#saveBtn').onclick=()=>{
+  if(!sel.rested){ toast('Sett uthvilt-score først'); return; }
+  const entry={
+    date:new Date().toISOString().slice(0,10),
+    bedtime:$('#bedtime').value, waketime:$('#waketime').value,
+    fallasleep:parseInt($('#fallasleep').value)||0,
+    hours:+calcHours().toFixed(2),
+    rested:sel.rested, energy10:sel.energy10, energy15:sel.energy15,
+    coffee:parseInt($('#coffee').value)||0,
+    trained:$('#trained').value,
+    note:$('#note').value.trim()
+  };
+  // replace if same date already logged
+  data=data.filter(d=>d.date!==entry.date);
+  data.push(entry);
+  data.sort((a,b)=>a.date.localeCompare(b.date));
+  localStorage.setItem(KEY,JSON.stringify(data));
+  sel={rested:null,energy10:null,energy15:null};
+  document.querySelectorAll('.scale button').forEach(b=>b.classList.remove('sel'));
+  $('#note').value='';
+  toast('Lagret ✓');
+};
+
+// stats
+function avg(arr){ return arr.length? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+function stdev(arr){ if(arr.length<2) return 0; const m=avg(arr); return Math.sqrt(avg(arr.map(x=>(x-m)**2))); }
+function toMin(t){ let [h,m]=t.split(':').map(Number); return h*60+m; }
+// bedtime: shift after-midnight times so 23:00 and 01:00 sit close together
+function bedMin(t){ let v=toMin(t); return v<720? v+1440 : v; }
+
+function regularity(){
+  if(data.length<2) return null;
+  const bedSD=stdev(data.map(d=>bedMin(d.bedtime)));
+  const wakeSD=stdev(data.map(d=>toMin(d.waketime)));
+  const avgSD=(bedSD+wakeSD)/2; // minutes
+  const score=Math.max(0,Math.min(100,Math.round(100-avgSD*0.85)));
+  return {score, avgSD:Math.round(avgSD), bedSD:Math.round(bedSD), wakeSD:Math.round(wakeSD)};
+}
+function renderRing(){
+  const reg=regularity();
+  const fill=$('#ringFill'), num=$('#ringNum'), lab=$('#ringLabel'), txt=$('#ringText'), sub=$('#ringSub');
+  if(!reg){
+    num.textContent='–'; fill.style.strokeDashoffset=314;
+    lab.textContent='Regelmessighet'; sub.textContent='';
+    txt.textContent='Hvor jevn legge- og vekketiden din er. Logg minst 2 netter.';
+    return;
+  }
+  const C=2*Math.PI*50;
+  fill.style.transition='stroke-dashoffset 1s cubic-bezier(.4,0,.2,1)';
+  fill.style.strokeDashoffset = C*(1-reg.score/100);
+  num.textContent=reg.score;
+  let label, msg;
+  if(reg.score>=85){label='Svært jevn'; msg='Kroppsklokka di går som et urverk. Behold dette.';}
+  else if(reg.score>=70){label='Jevn'; msg='God rytme. Litt mer konsekvens kan skvise ut resten.';}
+  else if(reg.score>=50){label='Variabel'; msg='Legge-/vekketiden spriker en del. Fast tid hjelper mest her.';}
+  else {label='Uregelmessig'; msg='Stor variasjon natt til natt — dette koster deg mer enn antall timer gjør.';}
+  lab.textContent=label; txt.textContent=msg;
+  sub.textContent=`Leggetid varierer ±${reg.bedSD} min · vekketid ±${reg.wakeSD} min`;
+}
+
+function renderStats(){
+  renderRing();
+  const g=$('#statGrid');
+  if(!data.length){ g.innerHTML=''; $('#insight').textContent='Logg noen netter, så dukker mønsteret opp her.'; drawChart(); return; }
+  const h=data.map(d=>d.hours), r=data.map(d=>d.rested);
+  const avgH=avg(h), avgR=avg(r);
+  // best bucket: hours rounded to 0.5 with highest avg rested
+  const buckets={};
+  data.forEach(d=>{ const k=(Math.round(d.hours*2)/2).toFixed(1); (buckets[k]=buckets[k]||[]).push(d.rested); });
+  let best=null,bestScore=-1;
+  Object.entries(buckets).forEach(([k,v])=>{ const s=avg(v); if(s>bestScore && v.length>=1){bestScore=s;best=k;} });
+  g.innerHTML=`
+    <div class="stat"><div class="v">${fmtH(avgH)}</div><div class="k">Snitt sovet</div></div>
+    <div class="stat"><div class="v">${avgR.toFixed(1)}</div><div class="k">Snitt uthvilt</div></div>
+    <div class="stat"><div class="v">${data.length}</div><div class="k">Netter logget</div></div>
+    <div class="stat"><div class="v">${best?best+'t':'–'}</div><div class="k">Best uthvilt ved</div></div>`;
+  const ins=$('#insight');
+  if(data.length<5){
+    ins.innerHTML=`<b>${data.length} ${data.length===1?'natt':'netter'} logget.</b> Trenger ~7+ netter før mønsteret er til å stole på. Fortsett — helst med noen netter uten alarm.`;
+  } else {
+    ins.innerHTML=`Over ${data.length} netter sover du i snitt <b>${fmtH(avgH)}</b> med uthvilt-score <b>${avgR.toFixed(1)}/10</b>. Du scorer best uthvilt rundt <b>${best}t</b> søvn. ${avgR<6?'Snittet er lavt — du ligger trolig under behovet ditt.':'Ser sunt ut.'}`;
+  }
+  drawChart();
+}
+
+function drawChart(){
+  const cv=$('#chart'), ctx=cv.getContext('2d');
+  const W=cv.width=cv.clientWidth*2, H=cv.height=220*2; ctx.scale(1,1);
+  ctx.clearRect(0,0,W,H);
+  const pad=44*2;
+  const xMin=4, xMax=11; // hours
+  const yMin=1, yMax=10;
+  const px=h=>pad+(h-xMin)/(xMax-xMin)*(W-pad*1.3);
+  const py=r=>H-pad-(r-yMin)/(yMax-yMin)*(H-pad*1.6);
+  // grid
+  ctx.strokeStyle='rgba(255,255,255,0.06)'; ctx.lineWidth=2; ctx.fillStyle='#55555f'; ctx.font='20px Inter';
+  for(let hh=xMin;hh<=xMax;hh++){ const x=px(hh); ctx.beginPath();ctx.moveTo(x,pad*0.6);ctx.lineTo(x,H-pad);ctx.stroke(); ctx.textAlign='center'; ctx.fillText(hh+'t',x,H-pad+30); }
+  for(let rr=2;rr<=10;rr+=2){ const y=py(rr); ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad*0.3,y);ctx.stroke(); ctx.textAlign='right'; ctx.fillText(rr,pad-12,y+7); }
+  // points
+  data.forEach(d=>{
+    const x=px(Math.max(xMin,Math.min(xMax,d.hours))), y=py(d.rested);
+    const grad=ctx.createRadialGradient(x,y,0,x,y,18);
+    grad.addColorStop(0,'rgba(167,139,250,0.95)'); grad.addColorStop(1,'rgba(109,140,255,0.5)');
+    ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(x,y,11,0,7); ctx.fill();
+  });
+}
+window.addEventListener('resize',()=>{ if(!$('#tab-stats').classList.contains('hidden')) drawChart(); });
+
+// history
+function renderHistory(){
+  const list=$('#entryList');
+  if(!data.length){ list.innerHTML='<div class="empty">Ingen netter logget ennå.</div>'; return; }
+  list.innerHTML='';
+  [...data].reverse().forEach(d=>{
+    const col=d.rested>=7?'var(--good)':d.rested>=5?'var(--warn)':'var(--bad)';
+    const dt=new Date(d.date); const ds=dt.toLocaleDateString('no',{day:'numeric',month:'short'});
+    const el=document.createElement('div'); el.className='entry';
+    el.innerHTML=`<div class="date">${ds}</div>
+      <div class="hrs">${fmtH(d.hours)}</div>
+      <div class="meta"><span class="dot" style="background:${col}"></span>uthvilt ${d.rested}/10 · ☕${d.coffee}${d.trained!=='nei'?' · trening '+d.trained:''}</div>
+      <button class="del" data-date="${d.date}">×</button>`;
+    list.appendChild(el);
+  });
+  list.querySelectorAll('.del').forEach(b=>b.onclick=()=>{
+    data=data.filter(d=>d.date!==b.dataset.date);
+    localStorage.setItem(KEY,JSON.stringify(data)); renderHistory();
+  });
+}
+
+// copy to claude
+$('#copyBtn').onclick=()=>{
+  if(!data.length){ toast('Ingen data å kopiere'); return; }
+  let txt='SØVNLOGG – data til analyse\n';
+  txt+=`Netter logget: ${data.length}\n\n`;
+  txt+='dato | sovet(t) | uthvilt | energi10 | energi15 | kaffe | trening | notat\n';
+  data.forEach(d=>{
+    txt+=`${d.date} | ${d.hours} | ${d.rested} | ${d.energy10||'-'} | ${d.energy15||'-'} | ${d.coffee} | ${d.trained} | ${d.note||''}\n`;
+  });
+  const avgH=avg(data.map(d=>d.hours)), avgR=avg(data.map(d=>d.rested));
+  txt+=`\nSnitt sovet: ${avgH.toFixed(2)}t | Snitt uthvilt: ${avgR.toFixed(1)}/10\n`;
+  const reg=regularity();
+  if(reg) txt+=`Regelmessighet: ${reg.score}/100 (leggetid ±${reg.bedSD} min, vekketid ±${reg.wakeSD} min)\n`;
+  txt+='\nSpørsmål: Hva ser du i mønsteret, og hvor mange timer ser ut til å være mitt optimale søvnbehov?';
+  navigator.clipboard.writeText(txt).then(()=>toast('Kopiert ✓ — lim inn hos Claude')).catch(()=>{
+    // fallback
+    const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Kopiert ✓');
+  });
+};
+
+// export json
+$('#exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='sovnlogg.json'; a.click();
+};
+</script>
+</body>
+</html>
